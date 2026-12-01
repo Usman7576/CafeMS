@@ -347,7 +347,9 @@ function terminalHtml(title, command, text) {
   await cashierForbid.signIn("quiz.cashier", creds);
   const forbidden = await cashierForbid.call("POST", "/requests/SR-1/claim", { version: 1 });
   const expired = apiClient("forged token");
-  expired.jar["__Host-cms_session"] = "eyJhbGciOiJub25lIn0.eyJzdWIiOiJxdWl6Lm1hbmFnZXIifQ.";
+  const forgedHeader = Buffer.from(JSON.stringify({ alg: "none", kid: "k1" })).toString("base64url");
+  const forgedPayload = Buffer.from(JSON.stringify({ sub: "quiz.manager", jti: crypto.randomUUID(), iss: "cafems", aud: "cafems-staff" })).toString("base64url");
+  expired.jar["__Host-cms_session"] = `${forgedHeader}.${forgedPayload}.`;
   const forged = await expired.call("GET", "/requests");
   await cards(F.q1, "401-vs-403-safe-errors", "Q1.4 401 = not signed in, 403 = signed in but not allowed; errors never show hashes or exceptions", "Failure behaviour",
     [tag(unauth, "No session cookie → 401 not_signed_in"), tag(forged, "Forged token (alg none, changed user) → 401"), tag(forbidden, "Cashier tries a Manager-only action → 403 forbidden (logged in the audit log)")]);
